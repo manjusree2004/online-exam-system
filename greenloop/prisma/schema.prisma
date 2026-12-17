@@ -1,0 +1,352 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  citizen
+  partner
+  admin
+}
+
+enum EvidenceSource {
+  gallery
+  camera
+}
+
+enum AssessmentOutcome {
+  likely_authentic
+  potentially_ai_generated
+  possibly_manipulated
+  inconclusive
+}
+
+model User {
+  id           String                 @id @default(cuid())
+  email        String                 @unique
+  name         String
+  passwordHash String
+  role         Role                   @default(citizen)
+  createdAt    DateTime               @default(now())
+  profile      Profile?
+  evidence     EvidenceRecord[]
+  memberships  OrganisationMember[]
+  accounts     Account[]
+  sessions     Session[]
+}
+
+model Profile {
+  id          String @id @default(cuid())
+  userId      String @unique
+  displayName String?
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                String @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model Organisation {
+  id            String                     @id @default(cuid())
+  name          String                     @unique
+  description   String
+  isSample      Boolean                    @default(false)
+  verifications PartnerVerification[]
+  members       OrganisationMember[]
+  categories    PartnerMaterialCategory[]
+  locations     PartnerLocation[]
+  availability  PartnerAvailability?
+}
+
+model OrganisationMember {
+  id             String       @id @default(cuid())
+  organisationId String
+  userId         String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PartnerVerification {
+  id             String       @id @default(cuid())
+  organisationId String
+  status         String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+}
+
+model MaterialCategory {
+  id                          String                    @id @default(cuid())
+  slug                        String                    @unique
+  name                        String
+  recoverabilityDefault       Int
+  repairReuseDefault          Int
+  recyclingSuitabilityDefault Int
+  partners                    PartnerMaterialCategory[]
+}
+
+model PartnerMaterialCategory {
+  id                 String           @id @default(cuid())
+  organisationId     String
+  materialCategoryId String
+  organisation       Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  materialCategory   MaterialCategory @relation(fields: [materialCategoryId], references: [id], onDelete: Cascade)
+}
+
+model PartnerLocation {
+  id             String       @id @default(cuid())
+  organisationId String
+  label          String
+  latitude       Float?
+  longitude      Float?
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+}
+
+model PartnerAvailability {
+  id             String       @id @default(cuid())
+  organisationId String       @unique
+  capacityNote   String?
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+}
+
+model EvidenceRecord {
+  id              String              @id @default(cuid())
+  userId          String
+  source          EvidenceSource
+  serverTimestamp DateTime
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  image           EvidenceImage?
+  assessment      EvidenceAssessment?
+  provenance      ProvenanceResult?
+  watermark       WatermarkResult?
+  forensic        ForensicResult?
+  hashes          ImageHash[]
+  duplicates      DuplicateMatch[]
+  reviews         EvidenceReview[]
+}
+
+model EvidenceImage {
+  id         String         @id @default(cuid())
+  recordId   String         @unique
+  storageKey String
+  mimeType   String
+  filename   String
+  sha256     String
+  record     EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  metadata   ImageMetadata?
+}
+
+model ImageMetadata {
+  id          String        @id @default(cuid())
+  imageId     String        @unique
+  capturedAt  DateTime?
+  cameraMake  String?
+  cameraModel String?
+  width       Int?
+  height      Int?
+  raw         Json?
+  image       EvidenceImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+}
+
+model ProvenanceResult {
+  id           String         @id @default(cuid())
+  recordId     String         @unique
+  availability String
+  validation   String?
+  summary      String
+  record       EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model WatermarkResult {
+  id           String         @id @default(cuid())
+  recordId     String         @unique
+  availability String
+  provider     String?
+  score        Float?
+  summary      String
+  record       EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model ForensicResult {
+  id           String         @id @default(cuid())
+  recordId     String         @unique
+  availability String
+  score        Float?
+  summary      String
+  record       EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model ImageHash {
+  id        String         @id @default(cuid())
+  recordId  String
+  algorithm String
+  value     String
+  record    EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([algorithm, value])
+}
+
+model DuplicateMatch {
+  id        String         @id @default(cuid())
+  recordId  String
+  matchedId String
+  kind      String
+  distance  Int?
+  record    EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model EvidenceAssessment {
+  id               String             @id @default(cuid())
+  recordId         String             @unique
+  outcome          AssessmentOutcome
+  explanation      String
+  signals          Json
+  observedCount    Int
+  signalCount      Int
+  flaggedForReview Boolean
+  record           EvidenceRecord     @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model EvidenceReview {
+  id         String         @id @default(cuid())
+  recordId   String
+  reviewerId String?
+  note       String
+  createdAt  DateTime       @default(now())
+  record     EvidenceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model IssueCategory {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  description String
+}
+
+model SystemSetting {
+  key   String @id
+  value Json
+}
+
+model ImpactAssumption {
+  id          String @id @default(cuid())
+  label       String @unique
+  value       Float
+  unit        String
+  description String
+}
+
+model MaterialSubmission {
+  id     String @id @default(cuid())
+  userId String?
+  status String @default("awaiting_model")
+}
+
+model MaterialClassification {
+  id           String @id @default(cuid())
+  submissionId String?
+  status       String @default("awaiting_model")
+}
+
+model ConditionAssessment {
+  id    String  @id @default(cuid())
+  band  String
+  notes String?
+}
+
+model RecoveryScore {
+  id      String @id @default(cuid())
+  total   Int
+  factors Json
+}
+
+model RecoveryRecommendation {
+  id     String @id @default(cuid())
+  method String
+  reason String
+}
+
+model PartnerMatch {
+  id             String @id @default(cuid())
+  organisationId String
+  rank           Int
+}
+
+model RecoveryOutcome {
+  id     String @id @default(cuid())
+  status String
+}
+
+model EnvironmentalReport {
+  id     String @id @default(cuid())
+  userId String?
+  status String @default("draft")
+}
+
+model SeverityAssessment {
+  id      String @id @default(cuid())
+  reasons Json
+}
+
+model Authority {
+  id   String @id @default(cuid())
+  name String
+}
+
+model ReportingChannel {
+  id          String  @id @default(cuid())
+  authorityId String?
+  kind        String
+  value       String
+}
+
+model IssueStatusEvent {
+  id       String  @id @default(cuid())
+  reportId String?
+  status   String
+}
+
+model Notification {
+  id      String  @id @default(cuid())
+  userId  String?
+  message String
+}
+
+model Feedback {
+  id      String  @id @default(cuid())
+  userId  String?
+  message String
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  detail    Json?
+  createdAt DateTime @default(now())
+}
