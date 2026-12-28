@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
+import { seedSamples } from "./seed-samples";
 
 const prisma = new PrismaClient();
 
@@ -102,6 +103,7 @@ async function main() {
       await prisma.partnerMaterialCategory.create({ data: { organisationId: organisation.id, materialCategoryId: category.id } });
     }
   }
+  await seedSamples(prisma);
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   if (adminEmail && adminPassword) {

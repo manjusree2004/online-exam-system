@@ -139,6 +139,11 @@ model EvidenceRecord {
   userId          String
   source          EvidenceSource
   serverTimestamp DateTime
+  isSample        Boolean             @default(false)
+  title           String?
+  pathway         String?
+  statedCategory  String?
+  sampleNote      String?
   user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   image           EvidenceImage?
   assessment      EvidenceAssessment?
