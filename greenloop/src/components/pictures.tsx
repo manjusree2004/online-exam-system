@@ -10,6 +10,7 @@ const glyphPaths: Record<string, ReactNode> = {
   gallery: (<><rect x="4" y="5" width="16" height="14" rx="2" /><path d="m4 15 4.5-4 3 3 2.5-2L20 16" /></>),
   shield: (<><path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6z" /><path d="m9 12 2 2 4-4" /></>),
   leaf: (<><path d="M5 19C5 11 11 5 19 5 19 13 13 19 5 19z" /><path d="M9 15c2-2 4-5 6-8" /></>),
+  research: (<><path d="M6 4h8l4 4v12H6z" /><path d="M14 4v4h4" /><path d="M9 12h6M9 16h4" /></>),
 };
 
 export type GlyphName = keyof typeof glyphPaths;

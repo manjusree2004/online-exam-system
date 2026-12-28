@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { decideAssessment } from "@/server/services/evidence/assess";
 import { readExif } from "@/server/services/evidence/exif";
 import { detectImageMime } from "@/server/services/evidence/files";
-import { blockhash, hammingHex, sha256 } from "@/server/services/evidence/hashes";
+import { blockhash, dHash, hammingHex, sha256 } from "@/server/services/evidence/hashes";
 import { readForensic, readProvenance, readWatermark } from "@/server/services/evidence/detectors";
 import { putObject } from "@/server/services/storage";
 
@@ -37,6 +37,7 @@ export async function ingestEvidence(input: {
 
   const digest = sha256(input.bytes);
   const perceptual = await blockhash(input.bytes);
+  const difference = await dHash(input.bytes);
   const decoded = await sharp(input.bytes).metadata();
   const [exif, provenance, watermark, forensic] = await Promise.all([
     readExif(input.bytes, input.serverTimestamp, decoded.width ?? null, decoded.height ?? null),
@@ -114,6 +115,7 @@ export async function ingestEvidence(input: {
         create: [
           { algorithm: "sha256", value: digest },
           { algorithm: "blockhash", value: perceptual },
+          { algorithm: "dhash", value: difference },
         ],
       },
       duplicates: { create: matches.map((match) => ({ matchedId: match.matchedId, kind: match.kind, distance: match.distance })) },

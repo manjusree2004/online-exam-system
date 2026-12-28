@@ -19,6 +19,25 @@ export function hammingHex(left: string, right: string): number {
   return distance;
 }
 
+export async function dHash(bytes: Buffer): Promise<string> {
+  const { data, info } = await sharp(bytes)
+    .greyscale()
+    .resize(9, 8, { fit: "fill" })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let bits = "";
+  for (let row = 0; row < info.height; row += 1) {
+    for (let column = 0; column < info.width - 1; column += 1) {
+      const left = data[row * info.width + column];
+      const right = data[row * info.width + column + 1];
+      bits += left > right ? "1" : "0";
+    }
+  }
+  let hex = "";
+  for (let i = 0; i < bits.length; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+  return hex;
+}
+
 export async function blockhash(bytes: Buffer): Promise<string> {
   const { data } = await sharp(bytes).greyscale().resize(8, 8, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
   const pixels = Array.from(data);

@@ -9,6 +9,7 @@ const links: { href: string; label: string; glyph: GlyphName }[] = [
   { href: "/partners", label: "Partners", glyph: "partners" },
   { href: "/impact", label: "Impact", glyph: "impact" },
   { href: "/about", label: "About", glyph: "leaf" },
+  { href: "/research", label: "Research", glyph: "research" },
 ];
 
 export function SiteHeader({ signedInHref }: { signedInHref?: string | null }) {
