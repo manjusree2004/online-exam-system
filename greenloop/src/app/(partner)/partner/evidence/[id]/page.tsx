@@ -9,5 +9,5 @@ export default async function PartnerEvidencePage({ params }: { params: Promise<
   const { id } = await params;
   const record = await getEvidenceForViewer(id, session.user.id, session.user.role);
   if (!record) notFound();
-  return <EvidenceDetail record={record} />;
+  return <EvidenceDetail record={record} backHref="/partner" />;
 }
